@@ -10,13 +10,29 @@
     window.LELE_STATIC = true;
     window.LELE_API_URL = "https://script.google.com/macros/s/AKfycbzzPnERu13cHtkPNspgFit4T5gKoSmBg_IxNfr47Vuz_oPj2JJH90ot4u9hxU0VdOYzeg/exec";
     (function () {
-      function call(name, args, ok, fail) {
-        fetch(window.LELE_API_URL, {
+      function post(name, args) {
+        return fetch(window.LELE_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ api: name, args: args })
-        })
-          .then(function (r) { return r.json(); })
+        }).then(function (r) { return r.json(); });
+      }
+      // 網頁一打開就先去抓商品（不用等字型、排版程式載完），省 1～2 秒
+      var pre = null;
+      try {
+        var q = new URLSearchParams(location.search);
+        if (!(q.get('state') && (q.get('code') || q.get('error')))) {
+          var tk = '';
+          try { tk = localStorage.getItem('memberToken') || ''; } catch (e) {}
+          pre = { token: tk, p: post('getStorefrontData', [tk]) };
+          pre.p.catch(function () {});
+        }
+      } catch (e) {}
+      function call(name, args, ok, fail) {
+        var p;
+        if (pre && name === 'getStorefrontData' && args[0] === pre.token) { p = pre.p; pre = null; }
+        else p = post(name, args);
+        p
           .then(function (res) {
             if (res && res.ok) { if (ok) ok(res.result); return; }
             var e = new Error((res && res.error) || '系統錯誤，請再試一次');
@@ -1163,6 +1179,7 @@ function renderProducts(filterKey, searchKeyword = '') {
             <img
               id="card-img-${product.product_id}"
               src="${firstImg}"
+              loading="lazy" decoding="async"
               alt="${product.product_name}"
               class="w-full h-full object-cover cursor-pointer hover:scale-105 transition duration-300"
               onclick="openProductGalleryModal('${product.product_id}', cardImageIndices['${product.product_id}'] || 0, event)"

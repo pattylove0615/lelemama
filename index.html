@@ -275,6 +275,7 @@
           <span>🚚 物流運費</span>
           <span id="shipping-fee-val" class="font-bold text-gray-800">$60</span>
         </div>
+        <p id="free-ship-hint" class="hidden text-[11px] text-right font-bold text-emerald-600"></p>
 
         <div class="flex justify-between items-center text-sm font-black text-gray-900 pt-3 border-t border-gray-200">
           <span>應付總金額</span>
@@ -413,6 +414,7 @@
     let products = [];
     let media = [];
     let announcements = [];
+    let shippingSettings = { free_min: 0 }; // 🚚 滿額免運金額（後台設定）
     let promotionTypesFromAnnouncement = [];
     let promotionTagsFromAnnouncement = [];
     let cart = []; // item: { product, variant, qty, groupedName }
@@ -538,6 +540,7 @@
       );
       media = data.media || [];
       announcements = data.announcements || [];
+      if (data.shipping_settings) shippingSettings = data.shipping_settings;
       if (data.member) memberInfo = data.member;
 
       extractPromotionOptionsFromAnnouncement(data);
@@ -739,7 +742,9 @@ function groupProductsData() {
 
         promotion_type: p.promotion_type || p.promotion_type_name || '',
         promotion_tags: p.promotion_tags || p.promotion_tags_name || '',
-        promotion_scope: p.promotion_scope || '',
+        // 🚚 運費規則（一般／免運／滿額免運）、可用配送（空白 = 超商宅配都可以）
+        shipping_rule: normShipRule(p.shipping_rule),
+        shipping_methods: String(p.shipping_methods || ''),
 
         product_status: p.product_status,
 
@@ -2330,6 +2335,81 @@ function updateAddSpecButton(productId) {
     }
 
    // ==========================================
+    // 🚚【免運規則】Patty 2026-12-16（和伺服器 main.js 的 calcOrderShipping_ 一樣）
+    //   商品運費規則：一般／免運（不收運費、不算滿額）／滿N件免運（同商品買到 N 件）／滿額免運（加起來滿後台設定的金額就免運）
+    //   購物車裡還有要收運費的商品，就照配送方式收一次；全部免運才是 0
+    // ==========================================
+    function normShipRule(v) {
+      const s = String(v || '');
+      const q = s.match(/滿\s*(\d+)\s*件/);
+      if (q && Number(q[1]) > 0) return '滿' + Number(q[1]) + '件免運';
+      return s.includes('滿額') ? '滿額免運' : (s.includes('免運') ? '免運' : '一般');
+    }
+    function shipKind(method) {
+      const m = String(method || '');
+      if (m.includes('店到店') || m.includes('超商')) return 'cvs';
+      if (m.includes('宅配') || m.includes('郵寄')) return 'home';
+      return 'pickup';
+    }
+    function productShipKinds(p) {
+      const s = String((p && p.shipping_methods) || '');
+      const k = [];
+      if (/超商|超取|店到店|7-11|全家/.test(s)) k.push('cvs');
+      if (/宅配|郵寄/.test(s)) k.push('home');
+      return k.length ? k : ['cvs', 'home'];
+    }
+    function calcCartShipping() {
+      const sel = document.getElementById('cust-shipping-method');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const base = opt ? Number(opt.getAttribute('data-fee') || 0) : 60;
+      let hasNormal = false, hasFull = false, fullSum = 0;
+      const qtyById = {};
+      cart.forEach(item => { const id = item.product && item.product.product_id; qtyById[id] = (qtyById[id] || 0) + (Number(item.qty) || 1); });
+      cart.forEach(item => {
+        const rule = (item.product && item.product.shipping_rule) || '一般';
+        const q = rule.match(/^滿(\d+)件免運$/);
+        if (q) { if (qtyById[item.product.product_id] < Number(q[1])) hasNormal = true; return; } // 同一個商品買到 N 件就免運
+        if (rule === '一般') hasNormal = true;
+        if (rule === '滿額免運') { hasFull = true; fullSum += calculateItemSubtotal(item); }
+      });
+      const min = Number(shippingSettings.free_min) || 0;
+      const fullOk = min > 0 && fullSum >= min;
+      const mustPay = cart.length === 0 || hasNormal || (hasFull && !fullOk);
+      return { fee: base > 0 && mustPay ? base : 0, base, free: base > 0 && !mustPay, hasNormal, hasFull, fullSum, min, fullOk };
+    }
+    // 購物車裡有商品不支援超取（或宅配）：那個配送方式就不能選
+    function updateShippingOptions() {
+      const sel = document.getElementById('cust-shipping-method');
+      if (!sel) return;
+      const allowCvs = cart.every(i => productShipKinds(i.product).includes('cvs'));
+      const allowHome = cart.every(i => productShipKinds(i.product).includes('home'));
+      Array.from(sel.options).forEach(o => {
+        const k = shipKind(o.value);
+        const ok = k === 'cvs' ? allowCvs : k === 'home' ? allowHome : true;
+        o.disabled = !ok;
+        o.hidden = !ok;
+      });
+      const cur = sel.options[sel.selectedIndex];
+      if (cur && cur.disabled) {
+        const first = Array.from(sel.options).find(o => !o.disabled);
+        if (first) { sel.value = first.value; toggleAddressPlaceholder(); }
+      }
+    }
+    function showFreeShippingHint(s) {
+      const el = document.getElementById('free-ship-hint');
+      if (!el) return;
+      const sel = document.getElementById('cust-shipping-method');
+      const noCvs = sel && Array.from(sel.options).some(o => o.disabled && shipKind(o.value) === 'cvs');
+      let text = '';
+      if (s.free) text = '🎉 這筆訂單免運！';
+      else if (s.hasFull && !s.fullOk && s.min > 0 && !s.hasNormal && s.base > 0) text = '滿額免運商品再買 $' + (s.min - s.fullSum) + ' 就免運';
+      else if (s.hasFull && !s.fullOk && s.min > 0) text = '滿額免運商品滿 $' + s.min + ' 免運（目前 $' + s.fullSum + '）';
+      if (noCvs) text = (text ? text + '　' : '') + '📦 購物車有商品只能宅配';
+      el.textContent = text;
+      el.classList.toggle('hidden', !text);
+    }
+
+    // ==========================================
     // 🎟️【套用優惠折扣碼與計算物流運費】
     // ==========================================
     function applyPromoCode() {
@@ -2369,17 +2449,15 @@ function updateAddSpecButton(productId) {
       }
 
       // 3. 取得目前選取的物流方式與運費 (超取 60 / 宅配 80 / 自取 0)
-      const shippingSelect = document.getElementById('cust-shipping-method');
-      let shippingFee = 60;
-      if (shippingSelect) {
-        const selectedOpt = shippingSelect.options[shippingSelect.selectedIndex];
-        shippingFee = selectedOpt ? Number(selectedOpt.getAttribute('data-fee') || 0) : 60;
-      }
+      updateShippingOptions();
+      const shipCalc = calcCartShipping();
+      const shippingFee = shipCalc.fee;
 
       // 更新畫面上物流運費文字
       if (shippingFeeValElem) {
-        shippingFeeValElem.innerText = shippingFee === 0 ? '免運費' : ('$' + shippingFee);
+        shippingFeeValElem.innerText = shippingFee === 0 ? (shipCalc.free ? '🎉 免運' : '免運費') : ('$' + shippingFee);
       }
+      showFreeShippingHint(shipCalc);
 
       // 4. 計算最終金額：(商品折後金額 - 折扣碼折抵) + 運費
       const finalGoodsAmount = Math.max(0, discountedSubtotal - promoDiscountAmount);
@@ -2553,7 +2631,8 @@ function updateAddSpecButton(productId) {
       const shippingSelect = document.getElementById('cust-shipping-method');
       const selectedOpt = shippingSelect ? shippingSelect.options[shippingSelect.selectedIndex] : null;
       const baseShippingFee = selectedOpt ? Number(selectedOpt.getAttribute('data-fee') || 0) : 60;
-      const currentShippingFee = (typeof window.currentCalculatedShippingFee !== 'undefined') ? window.currentCalculatedShippingFee : baseShippingFee;
+      updateShippingOptions();
+      const currentShippingFee = calcCartShipping().fee; // 🚚 免運規則（伺服器會再算一次）
 
       // 應付總金額 = (商品折後金額 finalTotal) + 運費
       const finalOrderTotal = finalTotal + currentShippingFee;

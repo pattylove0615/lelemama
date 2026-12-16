@@ -2941,7 +2941,7 @@ function updateAddSpecButton(productId) {
       const cats = getVisibleCategories();
       const circles = document.getElementById('category-circles');
       document.getElementById('category-circles-row').innerHTML =
-        [['All', '全部商品', '🛍️']].concat(cats.map(c => ['tag:' + c, c, categoryIcon(c)])).map(c => `
+        [['All', '全部商品', '🏬']].concat(cats.map(c => ['tag:' + c, c, categoryIcon(c)])).map(c => `
           <button type="button" onclick="pickCategory('${escHtml(c[0])}')" class="shrink-0 flex flex-col items-center gap-2 group">
             <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white shadow-sm border border-violet-100 flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-105 transition">${c[2]}</span>
             <span class="text-xs sm:text-sm font-bold text-[#4a3486] whitespace-nowrap">${escHtml(c[1])}</span>
@@ -2992,11 +2992,11 @@ function updateAddSpecButton(productId) {
     }
 
     function categoryIcon(name) {
-      const rules = [[/獨家|代理|限定/, '👑'], [/保養|美妝|彩妝|面膜|美容/, '💄'], [/保健|營養|酵素|維他命|健康/, '💊'], [/食|吃|零食|生鮮|飲|茶|咖啡/, '🍱'],
+      const rules = [[/美體|瘦身|塑身|體態|體雕|纖體/, '🧘‍♀️'], [/獨家|代理|限定/, '👑'], [/保養|美妝|彩妝|面膜|美容/, '💄'], [/保健|營養|酵素|維他命|健康/, '💊'], [/食|吃|零食|生鮮|飲|茶|咖啡/, '🍱'],
         [/家|居|生活|收納|清潔|廚/, '🏠'], [/童|兒|寶寶|母嬰|文具|玩具/, '🧸'], [/代購|日韓|歐美|全球|進口/, '✈️'],
         [/服|衣|鞋|包|配件|飾/, '👗'], [/寵物/, '🐾'], [/3C|電|家電/, '🔌']];
       const hit = rules.find(r => r[0].test(name));
-      return hit ? hit[1] : '🛍️';
+      return hit ? hit[1] : '🎁';
     }
 
     function showHero(i, userClick) {

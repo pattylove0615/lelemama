@@ -2304,15 +2304,28 @@ function updateAddSpecButton(productId) {
     }
 
     // 可以套用的規則（碼正確、而且有達到最低消費）；伺服器 PromoCode.js 的 calcPromoDiscount_ 算法要一致
+    // 🎟️ 限定商品的優惠碼（Patty 2026-12-16）：折扣和最低消費只算那些商品；購物車沒有就「此優惠碼無法使用」
+    function promoEligibleSubtotal(rule, subtotal) {
+      const ids = (rule && Array.isArray(rule.product_ids)) ? rule.product_ids : [];
+      if (ids.length === 0) return subtotal;
+      let sum = 0;
+      cart.forEach(item => { if (item.product && ids.includes(String(item.product.product_id))) sum += calculateItemSubtotal(item); });
+      return Math.min(sum, subtotal);
+    }
+    function promoNotForCart(rule, subtotal) {
+      return !!(rule && Array.isArray(rule.product_ids) && rule.product_ids.length > 0 && promoEligibleSubtotal(rule, subtotal) <= 0);
+    }
+
     function getAppliedPromoRule(subtotal) {
       const code = currentPromoInput();
       if (!code || promoState.code !== code || promoState.status !== 'ok' || !promoState.rule) return null;
-      if (subtotal < Number(promoState.rule.min_spend || 0)) return null;
+      if (promoNotForCart(promoState.rule, subtotal)) return null;
+      if (promoEligibleSubtotal(promoState.rule, subtotal) < Number(promoState.rule.min_spend || 0)) return null;
       return promoState.rule;
     }
 
     function calcPromoDiscount(rule, subtotal) {
-      subtotal = Math.max(0, Math.round(Number(subtotal) || 0));
+      subtotal = Math.max(0, Math.round(Number(promoEligibleSubtotal(rule, subtotal)) || 0));
       if (rule.type === 'percent') return subtotal - Math.round(subtotal * Number(rule.value));
       return Math.min(subtotal, Math.round(Number(rule.value) || 0));
     }
@@ -2326,7 +2339,10 @@ function updateAddSpecButton(productId) {
         else if (promoState.status === 'bad') { text = '⚠️ ' + promoState.message; color = 'text-rose-600'; }
         else if (promoState.status === 'ok' && promoState.rule) {
           const min = Number(promoState.rule.min_spend || 0);
-          if (subtotal < min) { text = '⚠️ 滿 $' + min + ' 才能使用，還差 $' + (min - subtotal); color = 'text-amber-600'; }
+          const base = promoEligibleSubtotal(promoState.rule, subtotal);
+          const limited = Array.isArray(promoState.rule.product_ids) && promoState.rule.product_ids.length > 0;
+          if (promoNotForCart(promoState.rule, subtotal)) { text = '⚠️ 此優惠碼無法使用'; color = 'text-rose-600'; }
+          else if (base < min) { text = '⚠️ ' + (limited ? '指定商品' : '') + '滿 $' + min + ' 才能使用，還差 $' + (min - base); color = 'text-amber-600'; }
           else { text = '✅ 已套用「' + (promoState.rule.name || code) + '」'; color = 'text-emerald-600'; }
         }
       }
@@ -2620,7 +2636,7 @@ function updateAddSpecButton(productId) {
         return;
       }
       if (typedPromo && !promoRule) {
-        const why = promoState.status === 'bad' ? promoState.message : ('優惠碼「' + typedPromo + '」要滿 $' + (promoState.rule ? promoState.rule.min_spend : 0) + ' 才能使用');
+        const why = promoState.status === 'bad' ? promoState.message : (promoNotForCart(promoState.rule, discountedSubtotal) ? '此優惠碼無法使用' : ('優惠碼「' + typedPromo + '」要滿 $' + (promoState.rule ? promoState.rule.min_spend : 0) + ' 才能使用'));
         if (!confirm(why + '\n\n要不使用優惠碼，直接送出訂單嗎？')) { resetSubmitBtn(); return; }
       }
       const promoCode = promoRule ? typedPromo : '';

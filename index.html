@@ -142,7 +142,7 @@
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
 
-    <!-- 🎞️ 大橫幅輪播（公告中心的常態推薦公告圖片） -->
+    <!-- 🎞️ 大橫幅輪播（公告中心的公告圖片） -->
     <section id="hero" class="hidden mb-6">
       <div class="relative rounded-3xl overflow-hidden shadow-sm bg-[#efe8fc]">
         <div id="hero-track" class="flex transition-transform duration-500 ease-out"></div>
@@ -1211,7 +1211,7 @@ function renderProducts(filterKey, searchKeyword = '') {
             >
 
             <span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-[#8b6fd6] text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none">
-              ${product.promotion_tags || '精選'}
+              ${splitLabels(product.promotion_type)[0] || splitLabels(product.promotion_tags)[0] || '精選'}
             </span>
 
             ${
@@ -2855,18 +2855,19 @@ function updateAddSpecButton(productId) {
       return /^https?:/.test(url) ? url.replace(/^http:/, 'https:') : '';
     }
 
-    // 常態推薦的公告 → 首頁的分區（新品上架、熱銷排行…），同一個類型只要一個
+    // 公告 → 首頁的分區（新品上架、熱銷排行…），同一個標籤只要一個
+    // 規則（Patty 2026-12-16，LINE 打公告標題用同一套）：公告的標籤（推廣類型＋情境標籤）
+    // 只要有一個出現在商品的推廣類型或情境標籤就放進來；下架、過結單日的商品本來就看不到
     function getHomeSections() {
       const seen = {};
       const list = [];
       announcements.forEach(a => {
-        const scope = String(a.promotion_scope || '').trim();
-        if (scope && scope !== '常態推薦') return;
-        const type = splitLabels(a.promotion_type || a.promotion_type_name)[0];
+        const labels = splitLabels(a.promotion_type || a.promotion_type_name).concat(splitLabels(a.promotion_tags || a.promotion_tags_name));
+        const type = labels[0];
         if (!type || seen[type]) return;
         seen[type] = true;
         const items = visibleProducts().filter(p =>
-          splitLabels(p.promotion_type).concat(splitLabels(p.promotion_tags)).includes(type));
+          splitLabels(p.promotion_type).concat(splitLabels(p.promotion_tags)).some(l => labels.includes(l)));
         list.push({
           key: 'sec-' + list.length,
           type: type,

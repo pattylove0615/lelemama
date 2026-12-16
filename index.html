@@ -967,8 +967,8 @@ function onSpecDimChange(el) {
       let html = `<button onclick="filterCategory('All')" id="btn-cat-All" class="text-xs bg-[#8b6fd6] text-white font-bold px-4 py-2 rounded-full transition whitespace-nowrap shadow-sm">全部</button>`;
 
       // 按鈕：商品分類 ＋ 情境標籤 ＋ 推廣類型（去掉重複）
-      const filterLabels = getVisibleCategories().concat(promotionTagsFromAnnouncement, promotionTypesFromAnnouncement)
-        .filter((v, i, all) => v && all.indexOf(v) === i);
+      // 只放商品分類（Patty 2026-12-16：公告的標籤不要放進來；首頁各分區的「看全部」還是可以用標籤篩選）
+      const filterLabels = getVisibleCategories();
       if (filterLabels.length > 0) {
         filterLabels.forEach(tag => {
           html += `<button onclick="filterCategory('tag:${tag}')" id="btn-cat-tag:${tag}" class="text-xs bg-gray-100 hover:bg-violet-100 text-gray-700 font-medium px-3.5 py-2 rounded-full transition whitespace-nowrap">${tag}</button>`;
@@ -2968,7 +2968,9 @@ function updateAddSpecButton(productId) {
             </div>
             ${s.items.length > 1 ? `<button type="button" onclick="pickCategory('tag:${escHtml(s.type)}')" class="text-xs font-bold text-[#8b6fd6] hover:underline shrink-0">看全部 ›</button>` : ''}
           </div>
-          ${s.items.length === 1 ? bigCardHtml(s.items[0], s) : `<div class="relative">
+          ${s.items.length === 1 ? bigCardHtml(s.items[0], s) : s.items.length <= 3 ? `<div class="grid ${s.items.length === 2 ? 'grid-cols-2 sm:max-w-2xl' : 'grid-cols-3 sm:max-w-4xl'} gap-3 sm:gap-4">
+            ${s.items.map(p => miniCardHtml(p, true)).join('')}
+          </div>` : `<div class="relative">
             <button type="button" onclick="scrollRow('${s.key}', -1)" class="hidden sm:flex absolute -left-3 top-[38%] z-10 w-9 h-9 rounded-full bg-white shadow-md border border-violet-100 items-center justify-center text-[#6a4fb8]">‹</button>
             <div id="${s.key}-row" class="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
               ${s.items.slice(0, 15).map(miniCardHtml).join('')}
@@ -2980,12 +2982,13 @@ function updateAddSpecButton(productId) {
       document.getElementById('all-products-sub').textContent = searching ? '搜尋結果' : '全部商品';
     }
 
-    function miniCardHtml(p) {
+    // fluid：2～3 個商品的分區用平均排列（寬度跟著格子），4 個以上才是左右滑的固定寬度
+    function miniCardHtml(p, fluid) {
       const locked = isLockedForMe(p);
       const img = parseProductImages(p)[0];
       const click = locked ? 'openMemberModal()' : `openProductGalleryModal('${escHtml(p.product_id)}', 0, event)`;
       return `
-        <div class="snap-start shrink-0 w-40 sm:w-52 bg-white rounded-2xl shadow-sm border border-violet-100 overflow-hidden cursor-pointer hover:shadow-md transition" onclick="${click}">
+        <div class="${fluid === true ? 'w-full' : 'snap-start shrink-0 w-40 sm:w-52'} bg-white rounded-2xl shadow-sm border border-violet-100 overflow-hidden cursor-pointer hover:shadow-md transition" onclick="${click}">
           ${locked ? `
             <div class="aspect-square bg-gradient-to-br from-violet-50 to-[#efe8fc] flex flex-col items-center justify-center gap-1 text-center p-3">
               <span class="text-3xl">🔒</span>

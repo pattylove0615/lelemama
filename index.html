@@ -2612,6 +2612,7 @@ function updateAddSpecButton(productId) {
             if (document.getElementById('cust-cvs-code')) document.getElementById('cust-cvs-code').value = '';
             if (document.getElementById('cust-account-last5')) document.getElementById('cust-account-last5').value = '';
             document.getElementById('cust-note').value = '';
+            prefillCheckout();
 
             // 4. 恢復送出按鈕狀態
             const submitBtn = document.getElementById('btn-submit-order');
@@ -3059,6 +3060,17 @@ function updateAddSpecButton(productId) {
       btn.textContent = memberInfo.approved ? '💜 我的會員' : loggedIn ? '👤 我的會員' : '💚 LINE 會員登入';
       const title = document.getElementById('member-modal-title');
       if (title) title.textContent = loggedIn ? '我的會員' : 'LINE 會員登入';
+      prefillCheckout();
+    }
+
+    // 👤 LINE 登入的會員：結帳表單自動帶入 LINE 名稱、手機（空白才填，客人可以自己改）
+    function prefillCheckout() {
+      const prof = memberToken && memberInfo.profile;
+      if (!prof) return;
+      const lineEl = document.getElementById('cust-line');
+      const phoneEl = document.getElementById('cust-phone');
+      if (lineEl && !lineEl.value && prof.line_name) lineEl.value = prof.line_name;
+      if (phoneEl && !phoneEl.value && prof.phone) phoneEl.value = prof.phone;
     }
 
     function memberLogout() {

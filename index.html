@@ -566,11 +566,36 @@
       document.getElementById('loading-spinner').classList.add('hidden');
       document.getElementById('products-grid').classList.remove('hidden');
 
+      restoreCart();
       renderAnnouncements();
       renderCategoryFilters();
       renderProducts('All');
       renderHome();
       updateMemberNav();
+      if (cart.length > 0) updateCartUI();
+    }
+
+    // 🛒 購物車存在這支手機：重新整理、LINE 登入回來都還在（Patty 2026-12-16：登入後購物車被清空）
+    //    只存商品編號、規格、數量；價格每次用最新的商品資料重算，下架的商品自動拿掉
+    function saveCart() {
+      try {
+        localStorage.setItem('cartV2', JSON.stringify(cart.map(c => ({ id: c.product.product_id, v: c.variant, q: c.qty }))));
+      } catch (e) {}
+    }
+    function restoreCart() {
+      let saved = null;
+      if (cart.length > 0) saved = cart.map(c => ({ id: c.product.product_id, v: c.variant, q: c.qty }));
+      else { try { saved = JSON.parse(localStorage.getItem('cartV2') || 'null'); } catch (e) {} }
+      if (!Array.isArray(saved)) return;
+      const next = [];
+      saved.forEach(s => {
+        const g = groupedProducts.find(p => String(p.product_id) === String(s.id));
+        const q = Math.floor(Number(s.q) || 0);
+        if (!g || q <= 0) return;
+        if (g.specInfo && Object.keys(g.specInfo).length > 0 && !g.specInfo[s.v]) return; // 規格已停售
+        next.push({ product: getProductForSpec(g, s.v), variant: s.v, qty: q });
+      });
+      cart = next;
     }
 
     // ==========================================
@@ -2176,6 +2201,7 @@ function updateAddSpecButton(productId) {
     // 🔄【購物車 UI 統一更新函數】
     // ==========================================
     function updateCartUI() {
+      saveCart();
       const badge = document.getElementById('cart-badge');
       const emptyDiv = document.getElementById('cart-empty');
       const itemsWrapper = document.getElementById('cart-items-wrapper');

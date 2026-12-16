@@ -95,6 +95,8 @@
       bottom: max(1rem, env(safe-area-inset-bottom));
     }
     /* 2026-12-16 新版型 */
+    /* 商品圖片有些四周帶黑邊／黑色圓角（圖片本身的），稍微放大裁掉 */
+    .img-crop { transform: scale(1.12); }
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .section-en { font-family: Georgia, 'Times New Roman', 'Noto Serif TC', serif; letter-spacing: 0.06em; font-weight: 500; }
@@ -1199,7 +1201,7 @@ function renderProducts(filterKey, searchKeyword = '') {
               src="${firstImg}"
               loading="lazy" decoding="async"
               alt="${product.product_name}"
-              class="w-full h-full object-cover cursor-pointer hover:scale-105 transition duration-300"
+              class="w-full h-full object-cover cursor-pointer scale-[1.12] hover:scale-[1.17] transition duration-300"
               onclick="openProductGalleryModal('${product.product_id}', cardImageIndices['${product.product_id}'] || 0, event)"
             >
 
@@ -1837,8 +1839,10 @@ function updateAddSpecButton(productId) {
       const minQty = getProductMinQty(product);    
       
       let desc = '';
+      const fixedPrice = dType.includes('指定金額') && !cleanContent.startsWith('-') && !cleanContent.startsWith('*');
       if (targetType === '全部') {
-        if (dType.includes('指定金額') || (!isNaN(Number(cleanContent)) && Number(cleanContent) > 0 && !cleanContent.startsWith('-') && !cleanContent.startsWith('*'))) {
+        // 指定金額卻填了 -520、*0.9：購物車是當成「每件折 520」計算，說明文字要一致（2026-12-16）
+        if (fixedPrice || (!isNaN(Number(cleanContent)) && Number(cleanContent) > 0 && !cleanContent.startsWith('-') && !cleanContent.startsWith('*'))) {
           desc = `滿 ${minQty} 件，每件只要 $${cleanContent} 元`;
         } else {
           if (cleanContent.startsWith('*')) {
@@ -1857,7 +1861,7 @@ function updateAddSpecButton(productId) {
           }
         }
       } else {
-        if (dType.includes('指定金額')) {
+        if (fixedPrice) {
           desc = `滿 ${minQty} 件，第 ${minQty} 件起只要 $${cleanContent} 元`;
         } else {
           if (cleanContent.startsWith('*')) {
@@ -2889,7 +2893,7 @@ function updateAddSpecButton(productId) {
               <span class="text-base font-bold text-[#6a4fb8]">會員限定商品</span>
               <span class="text-xs text-violet-400">用 LINE 登入開通，就看得到圖片、可以下單</span>
             </div>` : `
-            <div class="sm:col-span-2 aspect-square bg-gray-50"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" decoding="async" class="w-full h-full object-cover"></div>`}
+            <div class="sm:col-span-2 aspect-square bg-gray-50 overflow-hidden"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" decoding="async" class="w-full h-full object-cover img-crop"></div>`}
           <div class="sm:col-span-3 p-6 sm:p-10 flex flex-col justify-center gap-3">
             <span class="self-start text-[11px] font-bold tracking-widest text-white bg-[#a78bdf] px-3 py-1 rounded-full">✨ ${escHtml(s.title)}</span>
             <h3 class="text-xl sm:text-2xl font-black text-[#4a3486] leading-snug">${escHtml(p.product_name)}</h3>
@@ -2983,7 +2987,7 @@ function updateAddSpecButton(productId) {
               <span class="text-xs font-bold text-[#6a4fb8]">會員限定</span>
               <span class="text-[10px] text-violet-400">LINE 登入開通看圖片</span>
             </div>` : `
-            <div class="aspect-square bg-gray-50"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" loading="lazy" decoding="async" class="w-full h-full object-cover"></div>`}
+            <div class="aspect-square bg-gray-50 overflow-hidden"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" loading="lazy" decoding="async" class="w-full h-full object-cover img-crop"></div>`}
           <div class="p-3 space-y-1">
             <p class="clamp-2 text-sm font-bold text-gray-800 leading-snug min-h-[2.5rem]">${escHtml(p.product_name)}</p>
             <p class="text-sm font-black text-[#6d4bc9]">${escHtml(getPriceRangeText(p))}</p>

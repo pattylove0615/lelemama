@@ -2867,7 +2867,37 @@ function updateAddSpecButton(productId) {
           items: items
         });
       });
+      // 順序（Patty 2026-12-16）：本月主打 → 新品上架 → 熱銷排行 → 其他
+      const rank = s => { const t = s.type + s.title; return /主打/.test(t) ? 0 : /新品|上新/.test(t) ? 1 : /熱銷|排行/.test(t) ? 2 : 3; };
+      list.sort((a, b) => rank(a) - rank(b));
+      list.forEach((s, i) => { s.key = 'sec-' + i; });
       return list;
+    }
+
+    // 只有一個商品的分區（例如本月主打）：一張大圖＋名稱、價格、介紹
+    function bigCardHtml(p, s) {
+      const locked = isLockedForMe(p);
+      const img = parseProductImages(p)[0];
+      const click = locked ? 'openMemberModal()' : `openProductGalleryModal('${escHtml(p.product_id)}', 0, event)`;
+      const hasDiscount = isDiscountActive(p.discount_apply);
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-violet-100 overflow-hidden grid sm:grid-cols-5 cursor-pointer hover:shadow-md transition" onclick="${click}">
+          ${locked ? `
+            <div class="sm:col-span-2 aspect-square bg-gradient-to-br from-violet-50 to-[#efe8fc] flex flex-col items-center justify-center gap-2 text-center p-6">
+              <span class="text-5xl">🔒</span>
+              <span class="text-base font-bold text-[#6a4fb8]">會員限定商品</span>
+              <span class="text-xs text-violet-400">用 LINE 登入開通，就看得到圖片、可以下單</span>
+            </div>` : `
+            <div class="sm:col-span-2 aspect-square bg-gray-50"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" decoding="async" class="w-full h-full object-cover"></div>`}
+          <div class="sm:col-span-3 p-6 sm:p-10 flex flex-col justify-center gap-3">
+            <span class="self-start text-[11px] font-bold tracking-widest text-white bg-[#a78bdf] px-3 py-1 rounded-full">✨ ${escHtml(s.title)}</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#4a3486] leading-snug">${escHtml(p.product_name)}</h3>
+            <p class="text-2xl font-black text-[#6d4bc9]">${escHtml(getPriceRangeText(p))} <span class="text-xs font-bold text-gray-400">團購價</span></p>
+            ${hasDiscount ? `<p class="bg-violet-50 border border-violet-100 text-[#6a4fb8] text-sm font-bold rounded-xl px-3 py-2">🔥 ${escHtml(getDiscountDisplayString(p))}</p>` : ''}
+            ${p.product_description ? `<p class="text-sm text-gray-500 leading-relaxed whitespace-pre-line line-clamp-4">${escHtml(p.product_description)}</p>` : ''}
+            <span class="self-start mt-1 bg-[#8b6fd6] hover:bg-[#7559c4] text-white font-bold px-6 py-2.5 rounded-full shadow-sm text-sm">${locked ? '🔒 開通會員看商品' : '🛒 看商品・加入購物車'}</span>
+          </div>
+        </div>`;
     }
     function sectionEnglish(text) {
       const rules = [[/新品|新貨|上新/, 'NEW ARRIVAL'], [/熱銷|熱賣|排行/, 'BEST SELLERS'], [/快閃|優惠|特價|下殺|折扣/, 'SPECIAL OFFER'],
@@ -2926,15 +2956,15 @@ function updateAddSpecButton(productId) {
               <h2 class="section-en text-2xl sm:text-3xl text-[#4a3486]">${escHtml(s.en)}</h2>
               <p class="text-sm text-violet-400 mt-1 font-medium">${escHtml(s.title)}</p>
             </div>
-            <button type="button" onclick="pickCategory('tag:${escHtml(s.type)}')" class="text-xs font-bold text-[#8b6fd6] hover:underline shrink-0">看全部 ›</button>
+            ${s.items.length > 1 ? `<button type="button" onclick="pickCategory('tag:${escHtml(s.type)}')" class="text-xs font-bold text-[#8b6fd6] hover:underline shrink-0">看全部 ›</button>` : ''}
           </div>
-          <div class="relative">
+          ${s.items.length === 1 ? bigCardHtml(s.items[0], s) : `<div class="relative">
             <button type="button" onclick="scrollRow('${s.key}', -1)" class="hidden sm:flex absolute -left-3 top-[38%] z-10 w-9 h-9 rounded-full bg-white shadow-md border border-violet-100 items-center justify-center text-[#6a4fb8]">‹</button>
             <div id="${s.key}-row" class="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
               ${s.items.slice(0, 15).map(miniCardHtml).join('')}
             </div>
             <button type="button" onclick="scrollRow('${s.key}', 1)" class="hidden sm:flex absolute -right-3 top-[38%] z-10 w-9 h-9 rounded-full bg-white shadow-md border border-violet-100 items-center justify-center text-[#6a4fb8]">›</button>
-          </div>
+          </div>`}
         </section>`).join('');
 
       document.getElementById('all-products-sub').textContent = searching ? '搜尋結果' : '全部商品';

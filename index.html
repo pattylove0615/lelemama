@@ -1464,7 +1464,7 @@ function renderProducts(filterKey, searchKeyword = '') {
         if (images.length > 1) {
           thumbContainer.innerHTML = images.map((img, idx) => `
             <button type="button" onclick="selectGalleryModalImage(${idx})" class="w-14 h-14 rounded-xl overflow-hidden border-2 transition shrink-0 ${idx === currentGalleryImageIndex ? 'border-[#8b6fd6] scale-105 shadow-sm' : 'border-gray-200 opacity-60 hover:opacity-100'}">
-              <img src="${img}" loading="lazy" class="w-full h-full object-cover">
+              <img src="${img}" loading="lazy" class="w-full h-full object-cover img-crop">
             </button>
           `).join('');
           thumbContainer.classList.remove('hidden');
@@ -3161,8 +3161,8 @@ function updateAddSpecButton(productId) {
 
       <!-- Main Image Display Container -->
       <div class="p-4 space-y-3">
-        <div class="relative w-full aspect-square bg-gray-900 rounded-2xl overflow-hidden flex items-center justify-center group select-none">
-          <img id="gallery-modal-main-img" src="" class="max-w-full max-h-full object-contain transition duration-200">
+        <div class="relative w-full aspect-square bg-gray-50 rounded-2xl overflow-hidden flex items-center justify-center group select-none">
+          <img id="gallery-modal-main-img" src="" class="w-full h-full object-contain img-crop transition duration-200">
           
           <span id="gallery-modal-counter" class="absolute top-3 right-3 bg-black/70 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-xs">
             1 / 1

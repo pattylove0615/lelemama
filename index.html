@@ -482,6 +482,11 @@
               onInitialDataLoaded(data);
             }
             if (openMemberAfterLoad) { openMemberModal(); return; }
+            // 從 LINE 商品卡片點進來（網址有 p=商品編號）：直接打開那個商品（只開一次）
+            try {
+              const pq = new URLSearchParams(location.search).get('p');
+              if (pq && !window.__openedDeepLink) { window.__openedDeepLink = true; openProductGalleryModal(pq, 0); }
+            } catch (e) {}
             // 從官方 LINE 的「🔒 會員限定」卡片點進來（網址有 member=1）：還沒開通就直接跳出開通視窗
             try {
               google.script.url.getLocation(loc => {
@@ -3233,8 +3238,8 @@ function updateAddSpecButton(productId) {
         </div>
 
         <!-- 匯款帳號卡片 -->
-        <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center space-x-1.5 font-bold text-gray-800 text-xs border-b border-rose-100 pb-2">
+        <div class="bg-violet-50/70 border border-violet-200/80 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center space-x-1.5 font-bold text-gray-800 text-xs border-b border-violet-100 pb-2">
             <span>🏦</span>
             <span>樂樂媽小百貨 匯款帳戶</span>
           </div>
@@ -3243,14 +3248,10 @@ function updateAddSpecButton(productId) {
               <span class="text-gray-500">銀行代碼：</span>
               <span class="font-bold text-gray-800 font-mono">822 中國信託商業銀行</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-gray-500">戶名：</span>
-              <span class="font-bold text-gray-800">樂樂媽小百貨</span>
-            </div>
-            <div class="flex justify-between items-center pt-1 border-t border-rose-100/60">
+            <div class="flex justify-between items-center pt-1 border-t border-violet-100/60">
               <span class="text-gray-500">匯款帳號：</span>
               <div class="flex items-center space-x-2">
-                <span id="bank-account-num" class="font-mono font-black text-sm text-[#6d4bc9] tracking-wider">123456789012</span>
+                <span id="bank-account-num" class="font-mono font-black text-sm text-[#6d4bc9] tracking-wider">107640068745</span>
                 <button type="button" onclick="copyBankAccount()" class="bg-[#8b6fd6] hover:bg-[#7559c4] active:scale-95 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg transition shadow-xs">
                   一鍵複製
                 </button>
@@ -3263,6 +3264,12 @@ function updateAddSpecButton(productId) {
         <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-xl p-3 leading-relaxed space-y-1">
           <p class="font-bold flex items-center gap-1"><span>💬</span><span>匯款後對帳說明：</span></p>
           <p>若您於下單時已填寫末五碼，系統將自動比對；若為臨櫃匯款或使用不同帳號，請至 LINE 社群/私訊告知樂樂媽唷！</p>
+        </div>
+
+        <!-- 其他付款方式 -->
+        <div class="text-[11px] text-gray-700 bg-gray-50 border border-gray-200 rounded-xl p-3 leading-relaxed flex items-center justify-between gap-3">
+          <p>💚 需要 <b>LINE Pay</b> 或其他付款方式，請透過官方 LINE 聯繫樂媽</p>
+          <a href="https://lin.ee/vVgsyAv" target="_blank" rel="noopener" class="shrink-0 bg-[#06C755] text-white font-bold px-3 py-1.5 rounded-lg">加官方 LINE</a>
         </div>
 
         <!-- 關閉按鈕 -->

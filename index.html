@@ -200,6 +200,17 @@
   <!-- ================================================================= -->
   <!-- 🚩【大字路標：購物車抽屜側邊欄 (畫面右側抽屜)】 -->
   <!-- ================================================================= -->
+  <!-- 💚 結帳前提醒 LINE 登入 -->
+  <div id="login-prompt" class="fixed inset-0 z-[60] bg-black/50 hidden items-center justify-center p-6">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3 text-center">
+      <div class="text-3xl">💚</div>
+      <p class="font-extrabold text-gray-800">用 LINE 登入再結帳</p>
+      <p class="text-sm text-gray-600 leading-relaxed">下次自動帶入資料、隨時查訂單</p>
+      <a id="login-prompt-btn" href="#" target="_top" class="block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-3 rounded-xl">LINE 登入</a>
+      <button type="button" onclick="closeLoginPrompt()" class="block w-full border border-gray-200 text-gray-600 font-bold py-3 rounded-xl hover:bg-gray-50">先不用，直接結帳</button>
+      <p class="text-[11px] text-gray-400">購物車的商品會保留</p>
+    </div>
+  </div>
   <div id="cart-drawer-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden transition-opacity" onclick="toggleCartDrawer(false)"></div>
   <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-white z-50 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300">
     
@@ -1992,7 +2003,25 @@ function updateAddSpecButton(productId) {
         if (drawerBody) drawerBody.scrollTop = 0;
         if (overlay) overlay.classList.remove('hidden');
         if (drawer) drawer.classList.remove('translate-x-full');
+        maybeShowLoginPrompt();
       }
+    }
+
+    // 💚 沒登入的客人打開購物車結帳時：跳出提醒用 LINE 登入（Patty 2026-12-16）
+    //    兩個按鈕「LINE 登入」「先不用，直接結帳」；選了先不用，這次瀏覽不再跳
+    function maybeShowLoginPrompt() {
+      if (memberToken || !memberInfo.login_url || !cart || cart.length === 0) return;
+      try { if (sessionStorage.getItem('loginPromptSkip') === '1') return; } catch (e) {}
+      const box = document.getElementById('login-prompt');
+      if (!box) return;
+      document.getElementById('login-prompt-btn').href = memberInfo.login_url;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+    }
+    function closeLoginPrompt() {
+      try { sessionStorage.setItem('loginPromptSkip', '1'); } catch (e) {}
+      const box = document.getElementById('login-prompt');
+      if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
     }
 
     function isDiscountActive(applyVal) {

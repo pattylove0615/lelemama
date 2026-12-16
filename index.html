@@ -3053,7 +3053,7 @@ function updateAddSpecButton(productId) {
               (res.orders.length ? renderOrderList(res.orders) :
                 `<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-3">${res.found ? '之前的訂單都已完成，謝謝您的支持 ❤️' : '還沒有登入後下的訂單。登入前下的單，請用下面的姓名＋手機末 4 碼查詢。'}</p>`);
           })
-          .withFailureHandler(() => { mine.innerHTML = '<p class="text-sm text-rose-600">網路不穩，請再試一次</p>'; })
+          .withFailureHandler(err => { mine.innerHTML = `<p class="text-sm text-rose-600">${escHtml((err && err.message) || '網路不穩，請再試一次')}</p>`; })
           .myOrders(memberToken);
       } else {
         mine.innerHTML = memberInfo.login_url ? `
@@ -3075,7 +3075,7 @@ function updateAddSpecButton(productId) {
           out.innerHTML = res.orders.length ? renderOrderList(res.orders) :
             `<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-3">${res.found ? '您的訂單都已完成，謝謝您的支持 ❤️' : '查無符合的訂單，請確認姓名和手機末 4 碼是否和下單時相同。'}</p>`;
         })
-        .withFailureHandler(() => { out.innerHTML = '<p class="text-sm text-rose-600">網路不穩，請再試一次</p>'; })
+        .withFailureHandler(err => { out.innerHTML = `<p class="text-sm text-rose-600">${escHtml((err && err.message) || '網路不穩，請再試一次')}</p>`; })
         .lookupOrders(name, phone);
     }
     function renderOrderList(orders) {

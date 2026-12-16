@@ -288,6 +288,12 @@
         <h3 class="font-bold text-sm text-gray-800 flex items-center space-x-1">
           <span>📋 填寫收件與訂購人資料</span>
         </h3>
+        <!-- 💚 沒登入的客人：結帳前提醒用 LINE 登入（Patty 2026-12-16），不強制 -->
+        <div id="checkout-login-tip" class="hidden bg-[#06C755]/10 border border-[#06C755]/30 rounded-xl p-3 text-xs text-gray-700 space-y-2">
+          <p class="leading-relaxed"><b>💚 建議先用 LINE 登入再結帳</b><br>登入後下的訂單可以隨時在「查詢訂單」看到，下次結帳也會自動帶入 LINE 名稱和手機。</p>
+          <a id="checkout-login-btn" href="#" target="_top" class="block w-full text-center bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-2 rounded-xl">💚 用 LINE 登入（購物車會保留）</a>
+          <p class="text-[11px] text-gray-500">不登入也可以直接填資料下單，之後私訊官方 LINE 用「姓名＋手機末 4 碼」查訂單。</p>
+        </div>
 
         <div>
           <label class="block text-xs font-bold text-gray-700 mb-1">訂購人姓名 *</label>
@@ -3176,6 +3182,12 @@ function updateAddSpecButton(productId) {
 
     // 👤 LINE 登入的會員：結帳表單自動帶入 LINE 名稱、手機（空白才填，客人可以自己改）
     function prefillCheckout() {
+      const tip = document.getElementById('checkout-login-tip');
+      if (tip) {
+        const showTip = !memberToken && !!memberInfo.login_url;
+        tip.classList.toggle('hidden', !showTip);
+        if (showTip) document.getElementById('checkout-login-btn').href = memberInfo.login_url;
+      }
       const prof = memberToken && memberInfo.profile;
       if (!prof) return;
       const lineEl = document.getElementById('cust-line');
